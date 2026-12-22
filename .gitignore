@@ -179,3 +179,22 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+# Project virtual environment
+.venv/
+
+# Local datasets
+data/raw/
+*.zip
+
+# Model weights and checkpoints
+checkpoints/
+*.pt
+*.pth
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Local logs
+*.log
