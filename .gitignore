@@ -198,3 +198,24 @@ checkpoints/
 
 # Local logs
 *.log
+
+# Project-local data, manifests, checkpoints, and per-sample results
+/data/
+/runs/
+predictions*.csv
+predictions*.json
+predictions*.jsonl
+*.jpg
+*.jpeg
+*.ckpt
+*.safetensors
+*.joblib
+*.pkl
+*.onnx
+
+# Private keys and local credential files
+*.pem
+*.key
+*.pfx
+*.p12
+credentials*.json

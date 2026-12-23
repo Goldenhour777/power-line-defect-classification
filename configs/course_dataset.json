@@ -1,0 +1,13 @@
+{
+  "repository": "xiongsiheng/Power-equipment-image-dataset",
+  "commit": "db2e6a0aacae04c4f5b8d98efaa65e1ef13e0819",
+  "root_tree": "68732c23d567ee9feac5db877b4a8bc14c56ce96",
+  "subset": "transmission line classification",
+  "subset_tree": "e88c91eb2af0fdb918e78ce6fb7ab5900cb79e66",
+  "manifest_sha256": "622d84c198848284c8a7758820d6c1af063d90c799c69dc43bebf609da756525",
+  "classes": ["czjyz_lw", "czjyz_ps", "czjyz_sl", "dx_jypps"],
+  "counts": {
+    "train": {"czjyz_lw": 1589, "czjyz_ps": 4007, "czjyz_sl": 1254, "dx_jypps": 785},
+    "test": {"czjyz_lw": 397, "czjyz_ps": 1001, "czjyz_sl": 313, "dx_jypps": 291}
+  }
+}

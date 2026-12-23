@@ -1,0 +1,12 @@
+# 图像解码、像素校验、预处理与增强
+Pillow
+# 数组计算和图像、特征数据表示
+numpy
+# HOG 特征提取
+scikit-image
+# SVM、划分、预处理和统一评价指标
+scikit-learn
+# 结果图、混淆矩阵和扰动曲线
+matplotlib
+
+# torch 与 torchvision 用于深度学习，按 README 从 PyTorch 官方构建源配对安装。
