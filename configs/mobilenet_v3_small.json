@@ -1,0 +1,17 @@
+{
+  "model": "mobilenet_v3_small",
+  "seed": 42,
+  "device": "auto",
+  "cpu_threads": 1,
+  "batch_size": 16,
+  "image_size": 224,
+  "optimizer": "adamw",
+  "lr": 0.001,
+  "finetune_lr": 0.0001,
+  "weight_decay": 0.0001,
+  "epochs": 12,
+  "head_epochs": 3,
+  "patience": 4,
+  "augmentation": false,
+  "weights": "IMAGENET1K_V1"
+}

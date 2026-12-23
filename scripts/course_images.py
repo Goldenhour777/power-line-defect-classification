@@ -7,14 +7,15 @@ from zipfile import BadZipFile
 
 from scripts.check_dataset import canonical_path
 from scripts.dataset_inputs import open_dataset
-from scripts.dataset_reference import AuditError, Manifest
+from scripts.dataset_reference import SPLITS, AuditError, Manifest
 
 
 def iter_course_images(
     data: Path, subset: str, reference: Manifest,
 ) -> Iterator[tuple[str, bytes]]:
     seen: set[str] = set()
-    with open_dataset(data, subset) as (_, entries):
+    partitions = tuple(split for split in SPLITS if any(name.startswith(f"{split}/") for name in reference))
+    with open_dataset(data, subset, partitions) as (_, entries):
         for entry in entries:
             name, _ = canonical_path(entry, reference)
             if name not in reference:

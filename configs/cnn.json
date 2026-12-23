@@ -1,0 +1,14 @@
+{
+  "model": "cnn",
+  "seed": 42,
+  "device": "auto",
+  "cpu_threads": 1,
+  "batch_size": 16,
+  "image_size": 224,
+  "optimizer": "adamw",
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "epochs": 15,
+  "patience": 4,
+  "augmentation": false
+}

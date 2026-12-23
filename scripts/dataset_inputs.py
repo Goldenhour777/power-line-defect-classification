@@ -61,7 +61,9 @@ def check_directory(path: Path) -> None:
 
 
 @contextmanager
-def open_dataset(path: Path, subset: str) -> Iterator[tuple[str, Iterator[Entry]]]:
+def open_dataset(
+    path: Path, subset: str, partitions: tuple[str, ...] = SPLITS,
+) -> Iterator[tuple[str, Iterator[Entry]]]:
     if path.is_dir():
         check_directory(path)
         wrapped = path / subset
@@ -74,13 +76,19 @@ def open_dataset(path: Path, subset: str) -> Iterator[tuple[str, Iterator[Entry]
         if splits:
             if splits != SPLITS:
                 raise AuditError(f"{root} 缺少一个集合目录；如需单集合审计，请直接指定 train 或 test。")
-            for split in splits:
+            selected = tuple(split for split in splits if split in partitions)
+            for split in selected:
                 check_directory(root / split)
-            yield "directory", directory_entries(root, splits)
+            yield "directory", directory_entries(root, selected)
         elif len(archives) == len(SPLITS):
+            if len(partitions) == 1:
+                split = partitions[0]
+                with ZipFile(root / f"{split}.zip") as selected_archive:
+                    yield "split_zip_directory", zip_entries(selected_archive, split)
+                return
             with ZipFile(archives[0]) as train, ZipFile(archives[1]) as test:
                 yield "split_zip_directory", paired_zip_entries(train, test)
-        elif path.name in SPLITS:
+        elif path.name in partitions:
             yield "directory", directory_entries(path.parent, (path.name,))
         else:
             raise AuditError(f"找不到 train/test 图像目录或内层 ZIP：{path}")
@@ -95,11 +103,19 @@ def open_dataset(path: Path, subset: str) -> Iterator[tuple[str, Iterator[Entry]
         if not names:
             raise AuditError(f"ZIP 不含文件：{path}")
         if any(name.partition("/")[0] in SPLITS for name in names):
-            yield "image_zip", zip_entries(outer)
+            entries = zip_entries(outer)
+            if partitions != SPLITS:
+                entries = (entry for entry in entries if entry.path.partition("/")[0] in partitions)
+            yield "image_zip", entries
             return
         for prefix in ("", f"{subset}/"):
             expected = {f"{prefix}{split}.zip" for split in SPLITS}
             if len(names) == len(expected) and set(names) == expected:
+                if len(partitions) == 1:
+                    split = partitions[0]
+                    with ZipFile(BytesIO(outer.read(f"{prefix}{split}.zip"))) as selected_archive:
+                        yield "nested_zip", zip_entries(selected_archive, split)
+                    return
                 train_path, test_path = (f"{prefix}{split}.zip" for split in SPLITS)
                 # 完整读取内包时，zipfile 会校验外包中两个 ZIP 条目的 CRC。
                 with (

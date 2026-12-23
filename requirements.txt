@@ -8,5 +8,9 @@ scikit-image
 scikit-learn
 # 结果图、混淆矩阵和扰动曲线
 matplotlib
+# SVM 流水线保存与加载
+joblib
+# 限制 CPU 数值库的线程数
+threadpoolctl
 
 # torch 与 torchvision 用于深度学习，按 README 从 PyTorch 官方构建源配对安装。
