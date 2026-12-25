@@ -13,6 +13,9 @@ def validate_config(config: dict) -> dict:
     if model not in MODELS:
         raise ValueError(f"未知模型：{model}")
     defaults = json.loads((CONFIG_DIR / f"{model}.json").read_text(encoding="utf-8"))
+    if model == "mobilenet_v3_small" and "geometry" not in config:
+        # 第四轮检查点使用官方中心裁剪，保留原有推理方式。
+        config = {**config, "geometry": "official_crop"}
     if set(config) != set(defaults):
         raise ValueError(f"配置字段必须与 configs/{model}.json 一致。")
     if config["seed"] != 42 or config["device"] not in {"auto", "cpu", "cuda"}:
@@ -45,6 +48,7 @@ def validate_config(config: dict) -> dict:
             raise ValueError("自建 CNN 输入尺寸必须至少为 8。")
         if model == "mobilenet_v3_small" and (
             config["image_size"] != 224 or config["weights"] not in {"IMAGENET1K_V1", None}
+            or config["geometry"] not in {"edge_pad", "official_crop"}
             or type(config["head_epochs"]) is not int or not 0 <= config["head_epochs"] <= config["epochs"]
             or not isinstance(config["finetune_lr"], (float, int)) or config["finetune_lr"] <= 0
         ):

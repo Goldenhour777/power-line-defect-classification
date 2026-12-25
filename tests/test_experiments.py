@@ -19,6 +19,7 @@ from src.data import Sample, resize_pad
 from src.models.hog_svm import features
 from src.models.neural import configure_stage, image_transform, model_and_initialization
 from src.reporting import scores
+from src.models import neural
 
 
 def example() -> Sample:
@@ -106,6 +107,41 @@ class ExperimentTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "正式训练"):
                     evaluate_command(argparse.Namespace(run_dir=root))
             load.assert_not_called()
+
+    def test_resume_restores_epoch_optimizer_and_rng(self) -> None:
+        config = {
+            **read_config(CONFIG_DIR / "cnn.json"),
+            "image_size": 16, "batch_size": 4, "epochs": 2,
+        }
+        image = example()
+        samples = [Sample(image.path, label, image.content) for label in range(4)]
+        names = ["a", "b", "c", "d"]
+        original = neural.training_epoch
+
+        def interrupt_second_epoch(*args, **kwargs):
+            if (resumed / "last.pt").exists():
+                raise RuntimeError("simulated interruption")
+            return original(*args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as temporary, patch.object(neural, "plot_learning"):
+            clean, resumed = (Path(temporary) / name for name in ("clean", "resumed"))
+            clean.mkdir()
+            resumed.mkdir()
+            device = torch.device("cpu")
+            torch.manual_seed(42)
+            neural.train(config, samples, samples, names, clean, device, None)
+            torch.manual_seed(42)
+            with patch.object(neural, "training_epoch", side_effect=interrupt_second_epoch):
+                with self.assertRaisesRegex(RuntimeError, "simulated interruption"):
+                    neural.train(config, samples, samples, names, resumed, device, None)
+            torch.manual_seed(99)
+            neural.train(config, samples, samples, names, resumed, device, None)
+            expected = torch.load(clean / "last.pt", weights_only=True)
+            recovered = torch.load(resumed / "last.pt", weights_only=True)
+            self.assertEqual(len(recovered["history"]), 2)
+            self.assertEqual(expected["best_epoch"], recovered["best_epoch"])
+            for key, weight in expected["model"].items():
+                torch.testing.assert_close(weight, recovered["model"][key], rtol=0, atol=0)
 
 
 if __name__ == "__main__":

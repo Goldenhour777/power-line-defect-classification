@@ -121,14 +121,16 @@ def train_command(args: argparse.Namespace) -> None:
     if args.weights_file and (configured["model"] != "mobilenet_v3_small" or args.smoke or not config["weights"]):
         raise ValueError("--weights-file 仅用于启用官方初始化的 MobileNetV3 正式运行。")
     output = inside_runs(args.run_dir)
-    if output.exists():
+    if output.exists() and not args.resume:
         raise ValueError(f"实验目录已存在：{output}")
+    if args.resume and (not (output / "run.json").is_file() or (output / "val").exists()):
+        raise ValueError("只能恢复已有运行记录且尚未完成验证的实验。")
     weights_file = args.weights_file
     if config["model"] == "mobilenet_v3_small" and config["weights"]:
         from src.models.neural import MOBILE_WEIGHTS, cached_weights
 
         weights_file = weights_file or cached_weights()
-        if not weights_file.is_file():
+        if not (args.resume and (output / "last.pt").is_file()) and not weights_file.is_file():
             raise ValueError(f"缺少本地官方权重：{weights_file}。官方地址：{MOBILE_WEIGHTS.url}")
     cache = inside_runs(Path("runs/hog_cache")) if config["model"] == "hog_svm" and config["cache_features"] else None
     random.seed(config["seed"])
@@ -141,7 +143,6 @@ def train_command(args: argparse.Namespace) -> None:
     )
     load_seconds = perf_counter() - load_start
     course = read_json(COURSE_SPEC)
-    output.mkdir(parents=True, exist_ok=False)
     run = {
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "mode": "smoke" if args.smoke else "formal",
@@ -154,7 +155,20 @@ def train_command(args: argparse.Namespace) -> None:
             "label_order": labels, "archive_load_seconds": load_seconds,
         },
     }
-    write_json(output / "run.json", run)
+    if args.resume:
+        previous = read_json(output / "run.json")
+        if (
+            previous["config"] != config or previous["mode"] != run["mode"]
+            or previous["environment"]["device"] != device
+            or previous["environment"]["packages"] != run["environment"]["packages"]
+            or any(previous["input"][key] != run["input"][key]
+                   for key in ("splits_sha256", "course_manifest_sha256", "counts", "label_order"))
+        ):
+            raise ValueError("恢复运行的配置、设备、依赖或数据划分与原记录不一致。")
+        run = previous
+    else:
+        output.mkdir(parents=True, exist_ok=False)
+        write_json(output / "run.json", run)
     if config["model"] == "hog_svm":
         from src.models.hog_svm import train
 
@@ -229,6 +243,7 @@ def main() -> int:
     trainer.add_argument("--config", type=Path, required=True)
     trainer.add_argument("--smoke", action="store_true", help="每个集合每类 2 张，至多一轮深度训练，MobileNet 随机初始化")
     trainer.add_argument("--weights-file", type=Path)
+    trainer.add_argument("--resume", action="store_true", help="从该运行目录最近一次完整保存的进度恢复")
     final = commands.choices["evaluate"]
     final.add_argument("--confirm-test", action="store_true", required=True)
     final.add_argument("--output", type=Path, required=True)

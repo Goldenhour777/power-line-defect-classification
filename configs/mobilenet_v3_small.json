@@ -13,5 +13,6 @@
   "head_epochs": 3,
   "patience": 4,
   "augmentation": false,
+  "geometry": "edge_pad",
   "weights": "IMAGENET1K_V1"
 }
