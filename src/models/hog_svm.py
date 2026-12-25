@@ -29,9 +29,17 @@ HOG_OPTIONS = {
 
 def features(samples: list[Sample], size: int) -> np.ndarray:
     return np.stack([
-        hog(resize_pad(decode_image(sample.content, "L"), size).astype(np.float32) / 255, **HOG_OPTIONS)
+        describe(prepare_image(decode_image(sample.content, "L"), size))
         for sample in samples
     ])
+
+
+def prepare_image(image: PIL.Image.Image, size: int) -> np.ndarray:
+    return resize_pad(image.convert("L"), size).astype(np.float32) / 255
+
+
+def describe(gray: np.ndarray, *, visualize: bool = False):
+    return hog(gray, **HOG_OPTIONS, visualize=visualize)
 
 
 def cached_features(

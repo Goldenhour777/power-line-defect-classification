@@ -69,12 +69,20 @@ def model_and_initialization(
 
 
 def image_transform(config: dict, training: bool = False) -> Callable[[Sample], torch.Tensor]:
+    convert_image = pil_transform(config, training)
+
+    def convert(sample: Sample) -> torch.Tensor:
+        return convert_image(decode_image(sample.content, "RGB"))
+
+    return convert
+
+
+def pil_transform(config: dict, training: bool = False) -> Callable:
     augment = transforms.ColorJitter(brightness=0.2, contrast=0.2) if training and config["augmentation"] else None
     mobile = MOBILE_WEIGHTS.transforms() if config["model"] == "mobilenet_v3_small" else None
     official_crop = mobile is not None and config.get("geometry", "official_crop") == "official_crop"
 
-    def convert(sample: Sample) -> torch.Tensor:
-        image = decode_image(sample.content, "RGB")
+    def convert(image) -> torch.Tensor:
         if augment is not None:
             image = augment(image)
         if official_crop:

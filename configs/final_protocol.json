@@ -1,0 +1,23 @@
+{
+  "seed": 42,
+  "metric": "macro_f1",
+  "tie_break": "prefer_mobile_a",
+  "label_order": ["czjyz_lw", "czjyz_ps", "czjyz_sl", "dx_jypps"],
+  "test_count": 2002,
+  "efficiency": {"cpu_threads": 1, "batch_size": 16, "warmup_batches": 2},
+  "robustness": {
+    "seed": 42,
+    "brightness": [0.65, 1.35],
+    "blur": [1.5, 3.0],
+    "noise": [10, 25]
+  },
+  "cases": {
+    "per_true_class_and_outcome": 1,
+    "ranking": "highest_score_then_path",
+    "torch_score": "maximum_softmax",
+    "svm_score": "top_two_ovr_decision_score_gap",
+    "cam_target": "predicted_class",
+    "cnn_layer": "10",
+    "mobile_layer": "features.12"
+  }
+}
